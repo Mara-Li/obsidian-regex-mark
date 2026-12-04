@@ -1,4 +1,3 @@
-import * as console from "console";
 import type { App, MarkdownViewModeType } from "obsidian";
 import {
 	type AutoRules,
@@ -41,7 +40,7 @@ export enum PatternErrorCode {
 }
 
 abstract class ModelObject<SerializedObj, ErrorCode> {
-	private readonly _onChange: Set<() => any> = new Set();
+	private readonly _onChange: Set<() => unknown> = new Set();
 
 	public isValide() {
 		return this.getErrors().next().done;
@@ -58,11 +57,11 @@ abstract class ModelObject<SerializedObj, ErrorCode> {
 	 * Will be invoked when the object changes
 	 * @param func
 	 */
-	public addOnChange(func: () => any): this {
+	public addOnChange(func: () => unknown): this {
 		this._onChange.add(func);
 		return this;
 	}
-	public removeOnChange(func: () => any): this {
+	public removeOnChange(func: () => unknown): this {
 		this._onChange.delete(func);
 		return this;
 	}
@@ -103,7 +102,7 @@ export class MarkRule extends ModelObject<MarkRuleObj, MarkRuleErrorCode> {
 			val = val
 				.toLowerCase()
 				.split("")
-				.filter((f: RegexFlags) => LEGAL_REGEX_FLAGS.includes(f)) as RegexFlags[];
+				.filter((f): f is RegexFlags => LEGAL_REGEX_FLAGS.includes(f as RegexFlags));
 		}
 		if (Array.isArray(val)) val = new Set(val);
 		this.#flags = val;
@@ -116,6 +115,7 @@ export class MarkRule extends ModelObject<MarkRuleObj, MarkRuleErrorCode> {
 	#class: string;
 	set class(val) {
 		this.#class = val;
+		this._invokeOnChange();
 	}
 	get class() {
 		return this.#class;
@@ -126,6 +126,7 @@ export class MarkRule extends ModelObject<MarkRuleObj, MarkRuleErrorCode> {
 	#hide?: boolean;
 	set hide(val) {
 		this.#hide = val;
+		this._invokeOnChange();
 	}
 	get hide() {
 		return this.#hide;
@@ -245,7 +246,7 @@ export class MarkRule extends ModelObject<MarkRuleObj, MarkRuleErrorCode> {
 		}
 		if (!this.class?.trim()) yield MarkRuleErrorCode.ClassMissing;
 	}
-	shouldSkip(activeMode?: MarkdownViewModeType | "Live" | "Source" | undefined): boolean {
+	shouldSkip(activeMode?: MarkdownViewModeType | "Live" | "Source"): boolean {
 		return (
 			!this.isValide() ||
 			!validateAutoRules(this._settings.plugin.app, this._settings.propertyName, this.viewMode?.autoRules) ||
@@ -294,7 +295,7 @@ export class MarkRule extends ModelObject<MarkRuleObj, MarkRuleErrorCode> {
 		function isNotExist(value: unknown, frontmatter?: Record<string, unknown> | null) {
 			return !frontmatter || value == null || (Array.isArray(value) && value.length === 0);
 		}
-		function checkValue(value: any, regex: RegExp, rule: AutoRules): boolean | "none" {
+		function checkValue(value: unknown, regex: RegExp, rule: AutoRules): boolean | "none" {
 			if ((typeof value === "string" || typeof value === "number") && regex.test(value.toString()))
 				return !rule.exclude;
 			else if (Array.isArray(value) && value.length > 0) return value.some((v) => checkValue(v, regex, rule));
@@ -355,11 +356,20 @@ export class Pattern extends ModelObject<PatternObj, PatternErrorCode> {
 	*getErrorsSingle(which: "open" | "close") {
 		const pattern = this[which];
 		//verify if the _patternRegex is valid
-		if (pattern.trim().length === 0) return PatternErrorCode.Empty;
-		if (!valideRegexSyntax(pattern)) return PatternErrorCode.Invalid;
+		if (pattern.trim().length === 0) {
+			yield PatternErrorCode.Empty;
+			return;
+		}
+		if (!valideRegexSyntax(pattern)) {
+			yield PatternErrorCode.Invalid;
+			return;
+		}
 		if (which === "open" && !pattern.includes("open:")) yield PatternErrorCode.NotOpen;
 		if (which === "close" && !pattern.includes("close:")) yield PatternErrorCode.NotClose;
-		if (pattern === `${which}:(.*?)`) return PatternErrorCode.NeedChar;
+		if (pattern === `${which}:(.*?)`) {
+			yield PatternErrorCode.NeedChar;
+			return;
+		}
 		if (!pattern.match(/\(\.\*\??\)/)) yield PatternErrorCode.WithoutGroup;
 	}
 	serialize(): PatternObj {
@@ -523,14 +533,19 @@ export class SettingOptions extends ModelObject<SettingOptionsObj, MarkRuleError
 	}
 	removeMark(mark: MarkRule) {
 		const index = this.#mark.indexOf(mark);
+		// splice(-1, 1) would remove the last rule
+		if (index < 0) return;
 		this.#mark.splice(index, 1);
 		mark.removeOnChange(this._invokeOnChange);
 		this._invokeOnChange();
 	}
-	moveMarkIndex(mark: MarkRule, up: number) {
-		const index = this.plugin.settings.#mark.indexOf(mark);
-		if (index >= this.plugin.settings.#mark.length - 1 || index <= 0) return;
-		this.plugin.settings.mark.splice(index + up, 0, this.plugin.settings.mark.splice(index, 1)[0]);
+	/**
+	 * Move the mark at `from` to the position `to`
+	 */
+	reorderMark(from: number, to: number) {
+		if (from === to || from < 0 || to < 0 || from >= this.#mark.length || to >= this.#mark.length) return;
+		const [mark] = this.#mark.splice(from, 1);
+		this.#mark.splice(to, 0, mark);
 		this._invokeOnChange();
 	}
 
@@ -608,10 +623,7 @@ export class SettingOptions extends ModelObject<SettingOptionsObj, MarkRuleError
 		return duplicateIndex.flatMap((d) => (d.index.length > 1 ? d.index : []));
 	}
 	*getErrors(): Generator<MarkRuleErrorCode | PatternErrorCode> {
-		for (const serializableObj of [this.#pattern, ...this.mark] as ModelObject<
-			any,
-			MarkRuleErrorCode | PatternErrorCode
-		>[]) {
+		for (const serializableObj of [this.#pattern, ...this.mark]) {
 			yield* serializableObj.getErrors();
 		}
 	}

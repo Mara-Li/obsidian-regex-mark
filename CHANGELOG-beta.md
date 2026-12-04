@@ -1,3 +1,28 @@
+## [1.12.0-3](https://github.com/Mara-Li/obsidian-regex-mark/compare/1.12.0-1...1.12.0-3) (2026-11-23)
+### Features
+
+* enhance auto rule management with stable IDs and delete button ([42d408b](https://github.com/Mara-Li/obsidian-regex-mark/commit/42d408b36a937936271f6bedc1071395857584eb))
+
+## [1.12.0-2](https://github.com/Mara-Li/obsidian-regex-mark/compare/1.12.0-1...1.12.0-2) (2026-11-21)
+### Features
+
+* enhance auto rule management with stable IDs and delete button ([42d408b](https://github.com/Mara-Li/obsidian-regex-mark/commit/42d408b36a937936271f6bedc1071395857584eb))
+
+## [1.12.0-1](https://github.com/Mara-Li/obsidian-regex-mark/compare/1.12.0-0...1.12.0-1) (2026-11-02)
+### Bug Fixes
+
+* update module resolution strategy in TypeScript configuration ([f4594c0](https://github.com/Mara-Li/obsidian-regex-mark/commit/f4594c03c012475a8334d1693669a47a0f40832a))
+
+## [1.12.0-0](https://github.com/Mara-Li/obsidian-regex-mark/compare/1.11.2-0...1.12.0-0) (2026-11-02)
+### Features
+
+* refactor settings management and improve UI for regex patterns ([52973fa](https://github.com/Mara-Li/obsidian-regex-mark/commit/52973fa27ab8966570a01c38706863b99c594d07))
+
+### Bug Fixes
+
+* css issues ([e35287e](https://github.com/Mara-Li/obsidian-regex-mark/commit/e35287edc8162735df084188c5659e5a18b1f355))
+* improve error handling and type safety in various modules ([2ce6f81](https://github.com/Mara-Li/obsidian-regex-mark/commit/2ce6f81aa4ffffe9f93419ef12e287d9d790c03d))
+
 ## [1.11.2-0](https://github.com/Mara-Li/obsidian-regex-mark/compare/1.11.1...1.11.2-0) (2026-05-22)
 ### Bug Fixes
 
